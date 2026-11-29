@@ -1,0 +1,97 @@
+import express from "express";
+import mysql from "mysql2/promise";
+import { fileURLToPath } from "node:url";
+
+const app = express();
+const pool = mysql.createPool({
+  host: process.env.DB_HOST || "127.0.0.1",
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER || "root",
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || "nba_app",
+  connectionLimit: 5,
+  connectTimeout: 5000,
+});
+
+app.get("/api/players", async (request, response) => {
+  response.set("Cache-Control", "no-store");
+  const search = request.query.q ?? "";
+  if (typeof search !== "string" || search.length > 80) {
+    return response.status(400).json({ error: "Enter a single search term of up to 80 characters." });
+  }
+  const term = search.trim();
+  const pattern = term.replace(/[!%_]/g, (character) => `!${character}`);
+  try {
+    const [players] = term
+      ? await pool.execute(
+          "SELECT player_id,name FROM player WHERE name LIKE ? ESCAPE '!' ORDER BY name,player_id",
+          [`%${pattern}%`],
+        )
+      : await pool.execute("SELECT player_id,name FROM player ORDER BY name,player_id");
+    response.json(players);
+  } catch (error) {
+    console.error("Players query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load players from MySQL." });
+  }
+});
+
+app.get("/api/reports/active-injuries", async (_request, response) => {
+  response.set("Cache-Control", "no-store");
+  const reportDate = "2026-11-25";
+  try {
+    const [teams] = await pool.execute(
+      `SELECT t.abbreviation,
+              COUNT(i.injury_id) AS active_injuries,
+              COUNT(DISTINCT i.player_id) AS injured_players,
+              COUNT(CASE WHEN i.severity = 'Severe' THEN 1 END) AS severe_injuries
+       FROM team t
+       LEFT JOIN team_membership m ON m.team_id = t.team_id
+         AND m.start_date <= ? AND (m.end_date IS NULL OR m.end_date >= ?)
+       LEFT JOIN injury i ON i.player_id = m.player_id
+         AND i.report_date <= ? AND (i.recovery_date IS NULL OR i.recovery_date > ?)
+       GROUP BY t.team_id, t.abbreviation
+       ORDER BY active_injuries DESC, t.abbreviation`,
+      [reportDate, reportDate, reportDate, reportDate],
+    );
+    response.json({ reportDate, teams });
+  } catch (error) {
+    console.error("Injury report query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load the injury report from MySQL." });
+  }
+});
+
+app.post("/api/predictions", express.json({ limit: "16kb" }), async (request, response) => {
+  const { prediction_id, user_id, game_id, winner_team_id, reasoning } = request.body ?? {};
+  const ids = [prediction_id, user_id, game_id, winner_team_id];
+  if (ids.some((id) => !Number.isInteger(id) || id < 1 || id > 2147483647) ||
+      typeof reasoning !== "string" || !reasoning.trim() || reasoning.length > 2000) {
+    return response.status(400).json({ error: "Enter valid positive IDs and a reason of up to 2,000 characters." });
+  }
+
+  try {
+    await pool.execute(
+      `INSERT INTO prediction (prediction_id, user_id, game_id, winner_team_id, reasoning, created_at)
+       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+      [...ids, reasoning.trim()],
+    );
+    response.status(201).json({ prediction_id });
+  } catch (error) {
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      return response.status(409).json({
+        error: "MySQL rejected the prediction because the user, game, or team ID does not exist.",
+        code: error.code,
+      });
+    }
+    if (error.code === "ER_DUP_ENTRY") {
+      return response.status(409).json({ error: "That prediction ID is already in use.", code: error.code });
+    }
+    console.error("Prediction insert failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not save the prediction to MySQL." });
+  }
+});
+
+app.use(express.static(fileURLToPath(new URL("./public/", import.meta.url))));
+const port = Number(process.env.PORT || 3000);
+app.listen(port, "127.0.0.1", () => {
+  console.log(`NBA Research Journal at http://127.0.0.1:${port}`);
+});

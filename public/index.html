@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Players | NBA Research Journal</title>
+    <style>
+      body { margin: 0; background: #f4f6fa; color: #17233a; font: 16px system-ui, sans-serif; }
+      main { max-width: 54rem; margin: auto; padding: 2rem 1rem; }
+      header { font-weight: 700; color: #34517c; }
+      h1 { margin-bottom: .5rem; }
+      table { width: 100%; background: white; border-collapse: collapse; }
+      th, td { padding: .7rem 1rem; text-align: left; border-bottom: 1px solid #d9e0eb; }
+      thead th { background: #1c3154; color: white; }
+      section { margin-top: 2rem; }
+      th:first-child { width: 6rem; }
+      button { padding: .5rem .8rem; font: inherit; cursor: pointer; }
+      .search-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
+      input { padding: .5rem; font: inherit; max-width: 100%; box-sizing: border-box; }
+      fieldset { border: 1px solid #d9e0eb; margin: 0; padding: 1rem; min-width: 0; }
+      .prediction-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+      fieldset label { display: block; margin-bottom: .75rem; }
+      fieldset input, textarea { display: block; width: 100%; margin-top: .25rem; }
+      textarea { box-sizing: border-box; padding: .5rem; font: inherit; }
+    </style>
+    <script src="/players.js" defer></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
