@@ -3,25 +3,49 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Players | NBA Research Journal</title>
+    <title>NBA Applications</title>
+    <link rel="icon" href="data:,">
     <style>
-      body { margin: 0; background: #f4f6fa; color: #17233a; font: 16px system-ui, sans-serif; }
-      main { max-width: 54rem; margin: auto; padding: 2rem 1rem; }
-      header { font-weight: 700; color: #34517c; }
-      h1 { margin-bottom: .5rem; }
-      table { width: 100%; background: white; border-collapse: collapse; }
-      th, td { padding: .7rem 1rem; text-align: left; border-bottom: 1px solid #d9e0eb; }
-      thead th { background: #1c3154; color: white; }
-      section { margin-top: 2rem; }
-      th:first-child { width: 6rem; }
-      button { padding: .5rem .8rem; font: inherit; cursor: pointer; }
-      .search-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
-      input { padding: .5rem; font: inherit; max-width: 100%; box-sizing: border-box; }
-      fieldset { border: 1px solid #d9e0eb; margin: 0; padding: 1rem; min-width: 0; }
-      .prediction-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
-      fieldset label { display: block; margin-bottom: .75rem; }
-      fieldset input, textarea { display: block; width: 100%; margin-top: .25rem; }
-      textarea { box-sizing: border-box; padding: .5rem; font: inherit; }
+      :root { --navy: #1c3154; --accent: #c9511c; --border: #dbe3ee; --muted: #516178; }
+      body { margin: 0; background: #eef2f7; color: #17233a; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+      main { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+      header { margin-bottom: 1rem; }
+      .brand { font-size: 1.35rem; font-weight: 700; color: var(--navy); letter-spacing: -.01em; }
+      .tablist { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+      .tablist [role="tab"] { position: relative; flex: none; background: none; border: 0; padding: .65rem 1rem; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+      .tablist [role="tab"]:hover { color: var(--navy); }
+      .tablist [role="tab"][aria-selected="true"] { color: var(--navy); }
+      .tablist [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: 3px solid var(--accent); }
+      .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; box-shadow: 0 1px 3px rgb(15 23 42 / .06); }
+      h1, h2, h3 { margin: 0 0 .75rem; color: var(--navy); }
+      h1, h2 { font-size: 1.25rem; }
+      h3 { font-size: 1rem; margin-top: 1.5rem; }
+      .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(26rem, 58vh); border: 1px solid var(--border); border-radius: 8px; }
+      table { width: 100%; background: #fff; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+      thead { position: sticky; inset-block-start: 0; z-index: 1; }
+      th, td { padding: .65rem .9rem; text-align: left; border-bottom: 1px solid var(--border); }
+      thead th { background: var(--navy); color: #fff; font-weight: 600; }
+      tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+      tbody tr:hover { background: #f8fafc; }
+      .col-id { width: 6.5rem; }
+      button { padding: .5rem .95rem; font: inherit; font-weight: 500; border: 1px solid #c3cfe0; border-radius: 6px; background: #fff; color: #17233a; cursor: pointer; }
+      button:hover:not(:disabled) { background: #f4f7fb; }
+      button[type="submit"], .btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+      button[type="submit"]:hover:not(:disabled), .btn-primary:hover:not(:disabled) { background: #26406d; }
+      button:disabled { opacity: .6; cursor: wait; }
+      .search-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: .35rem 0 1rem; }
+      input, textarea { padding: .5rem .65rem; font: inherit; border: 1px solid #c3cfe0; border-radius: 6px; max-width: 100%; box-sizing: border-box; }
+      input:focus, textarea:focus, button:focus-visible, .table-wrapper:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+      .prediction-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+      fieldset label { display: block; margin-bottom: .85rem; font-size: .92rem; font-weight: 500; }
+      fieldset input, textarea { display: block; width: 100%; margin-top: .25rem; font-weight: 400; }
+      .hint { margin: 0 0 1rem; font-size: .875rem; color: var(--muted); }
+      .meta { margin: .25rem 0 .75rem; font-size: .92rem; color: var(--muted); }
+      .callout { margin: .85rem 0 0; padding: .7rem .9rem; border-radius: 6px; font-size: .95rem; }
+      .callout-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+      .callout-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+      .callout-err button { margin-top: .5rem; }
     </style>
     <script src="/players.js" defer></script>
   </head>

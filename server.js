@@ -60,6 +60,26 @@ app.get("/api/reports/active-injuries", async (_request, response) => {
   }
 });
 
+app.get("/api/predictions", async (_request, response) => {
+  response.set("Cache-Control", "no-store");
+  try {
+    const [predictions] = await pool.execute(
+      `SELECT p.prediction_id, u.display_name AS user_name, p.game_id,
+              t.abbreviation AS picked_winner, p.reasoning, p.created_at
+       FROM prediction p
+       JOIN app_user u ON u.user_id = p.user_id
+       LEFT JOIN team t ON t.team_id = p.winner_team_id
+       WHERE p.winner_team_id IS NOT NULL
+       ORDER BY p.created_at DESC, p.prediction_id DESC
+       LIMIT 10`,
+    );
+    response.json(predictions);
+  } catch (error) {
+    console.error("Predictions query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load predictions from MySQL." });
+  }
+});
+
 app.post("/api/predictions", express.json({ limit: "16kb" }), async (request, response) => {
   const { prediction_id, user_id, game_id, winner_team_id, reasoning } = request.body ?? {};
   const ids = [prediction_id, user_id, game_id, winner_team_id];
@@ -82,6 +102,12 @@ app.post("/api/predictions", express.json({ limit: "16kb" }), async (request, re
         code: error.code,
       });
     }
+    if (error.code === "ER_SIGNAL_EXCEPTION" || error.sqlState === "45000") {
+      return response.status(409).json({
+        error: `MySQL trigger rejected the prediction: ${error.sqlMessage || "constraint violated"}.`,
+        code: error.code || "SQLSTATE_45000",
+      });
+    }
     if (error.code === "ER_DUP_ENTRY") {
       return response.status(409).json({ error: "That prediction ID is already in use.", code: error.code });
     }
@@ -93,5 +119,5 @@ app.post("/api/predictions", express.json({ limit: "16kb" }), async (request, re
 app.use(express.static(fileURLToPath(new URL("./public/", import.meta.url))));
 const port = Number(process.env.PORT || 3000);
 app.listen(port, "127.0.0.1", () => {
-  console.log(`NBA Research Journal at http://127.0.0.1:${port}`);
+  console.log(`NBA Applications at http://127.0.0.1:${port}`);
 });

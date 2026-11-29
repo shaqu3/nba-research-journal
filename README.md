@@ -1,29 +1,53 @@
-# NBA Research Journal
+# NBA Applications
 
-This guide sets up the Milestone 4 app on Windows from a fresh copy of the project folder.
+CS 480 Database Systems term project — lightweight Express + `mysql2` + React frontend backed by MySQL.
 
 ## 1. Set up MySQL
 
-Install **Node.js 22 or newer** and **MySQL Community Server**. During MySQL setup, keep the default port **3306** and set a password for the `root` account.
+Install **Node.js 22 or newer** and **MySQL Community Server** (default port **3306**).
 
-Open **MySQL Command Line Client** from the Start menu and enter your MySQL password. Run these two commands in order, replacing `C:/path/to/project` with the full path to your project folder. Use forward slashes in the path.
+### macOS / Linux
+
+```bash
+# macOS (Homebrew)
+brew install mysql
+brew services start mysql
+
+# Load schema and seed data from the repository root
+mysql -u root < sql/schema.sql
+mysql -u root < sql/data.sql
+```
+*(Add `-p` if your `root` account has a password.)*
+
+### Windows
+
+Open **MySQL Command Line Client** from the Start menu, enter your MySQL password, and run (replacing `C:/path/to/project` with forward slashes):
 
 ```sql
 SOURCE C:/path/to/project/sql/schema.sql
 SOURCE C:/path/to/project/sql/data.sql
 ```
 
-If you already loaded the team’s `nba_app` database, skip those two commands. To check that the data is ready, run:
+### Verify the database
 
 ```sql
 SELECT COUNT(*) FROM nba_app.player;
 ```
 
-You should see **42**.
+You should see **42**. You can also run all 13 Deliverable 4 queries with `mysql -u root < sql/queries.sql`.
 
-## 2. Start the app
+## 2. Install, build, and start the app
 
-Open PowerShell in the project folder. It’s the folder that contains `package.json`. Run:
+### macOS / Linux
+
+```bash
+npm ci
+npm run build
+DB_PASSWORD="" npm start
+```
+*(Set `DB_PASSWORD="your-password"` if your MySQL `root` user has a password. Optional overrides: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME`, `PORT`.)*
+
+### Windows (PowerShell)
 
 ```powershell
 npm.cmd ci
@@ -31,11 +55,14 @@ npm.cmd run build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\start-local.ps1
 ```
 
-Enter the same MySQL password at the hidden prompt. Leave PowerShell open and visit [http://127.0.0.1:3000](http://127.0.0.1:3000). Press **Ctrl+C** in PowerShell when you want to stop the app.
+Visit [http://127.0.0.1:3000](http://127.0.0.1:3000). Press **Ctrl+C** to stop the server.
 
 ## 3. Check the four demo features
 
-1. **Players.** The page shows **42 players**.
-2. **Search.** Search for **Andre Williams**. His row should be the only result. Click **Clear** to bring back all 42.
-3. **Report.** Click **Run report** under **Active injuries by team**. You should see **30 teams**, with **CHI** first at **2 active injuries**.
-4. **Add prediction.** Enter an unused prediction ID such as `480101`, user ID `3`, game ID `999999`, winning team ID `5`, and a short reason. Click **Save prediction**. You should see a foreign-key error. Change the game ID to `21` and save again. The page should confirm the save. If someone already used `480101` in your database, choose another unused prediction ID.
+1. **Players.** The **Players & Search** tab shows **42 players** read live from MySQL.
+2. **Search.** Search for **Andre Williams** (parameterized `LIKE ?`). Only his row appears; click **Clear** to restore all 42.
+3. **Report.** Open **Active Injuries Report** and click **Run report** (D4 Query Q8 / R24). You should see **30 teams**, with **CHI** first at **2 active injuries** and **LAL** second at **1**.
+4. **Add prediction.** Open **Add Prediction** and test constraint handling:
+   - **Foreign-key violation:** Enter prediction ID `480101`, user ID `999999`, game ID `21`, winning team ID `5`, and a short reason → MySQL rejects it with `ER_NO_REFERENCED_ROW_2`.
+   - **Trigger rule (R19):** Change user ID to `3` and winning team ID to `1` (or game ID to `999999`) → the `prediction_winner_in_game` trigger rejects it with `ER_SIGNAL_EXCEPTION` (`R19: predicted winner does not play in this game`).
+   - **Valid insert:** Set user ID `3`, game ID `21`, winning team ID `5` (`CHI`) and save → confirms the save and adds the row live to **Recent winner predictions**. (Pick another unused prediction ID if `480101` already exists.)
