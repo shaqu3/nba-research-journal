@@ -26,6 +26,7 @@ Open **MySQL Command Line Client** from the Start menu, enter your MySQL passwor
 ```sql
 SOURCE C:/path/to/project/sql/schema.sql
 SOURCE C:/path/to/project/sql/data.sql
+SOURCE C:/path/to/project/sql/queries.sql
 ```
 
 ### Verify the database
