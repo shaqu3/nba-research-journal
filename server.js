@@ -116,6 +116,129 @@ app.post("/api/predictions", express.json({ limit: "16kb" }), async (request, re
   }
 });
 
+app.get("/api/players/:playerId/positions", async (request, response) => {
+  response.set("Cache-Control", "no-store");
+  const playerId = Number(request.params.playerId);
+
+  if (!Number.isInteger(playerId) || playerId < 1) {
+    return response.status(400).json({ error: "Enter a valid player ID." });
+  }
+
+  try {
+    const [positions] = await pool.execute(
+      `SELECT p.player_id, p.name AS player, pp.position
+       FROM player AS p
+       JOIN player_position AS pp ON pp.player_id = p.player_id
+       WHERE p.player_id = ?
+       ORDER BY pp.position`,
+      [playerId],
+    );
+    response.json(positions);
+  } catch (error) {
+    console.error("Player positions query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load player positions." });
+  }
+});
+
+app.get("/api/games/:gameId", async (request, response) => {
+  response.set("Cache-Control", "no-store");
+  const gameId = Number(request.params.gameId);
+
+  if (!Number.isInteger(gameId) || gameId < 1) {
+    return response.status(400).json({ error: "Enter a valid game ID." });
+  }
+
+  try {
+    const [games] = await pool.execute(
+      `SELECT g.game_id, g.scheduled_at, g.game_type, g.status,
+              home.abbreviation AS home_team,
+              away.abbreviation AS away_team,
+              s.label AS season,
+              a.name AS arena
+       FROM game AS g
+       JOIN team AS home ON home.team_id = g.home_team_id
+       JOIN team AS away ON away.team_id = g.away_team_id
+       JOIN season AS s ON s.season_id = g.season_id
+       JOIN arena AS a ON a.arena_id = g.arena_id
+       WHERE g.game_id = ?`,
+      [gameId],
+    );
+
+    if (games.length === 0) {
+      return response.status(404).json({ error: "No game found with that ID." });
+    }
+
+    response.json(games[0]);
+  } catch (error) {
+    console.error("Game details query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load game details." });
+  }
+});
+
+app.get("/api/reports/completed-games", async (_request, response) => {
+  response.set("Cache-Control", "no-store");
+
+  try {
+    const [games] = await pool.execute(
+      `SELECT g.game_id, g.scheduled_at,
+              home.abbreviation AS home_team,
+              g.home_points,
+              away.abbreviation AS away_team,
+              g.away_points,
+              g.attendance
+       FROM game AS g
+       JOIN team AS home ON home.team_id = g.home_team_id
+       JOIN team AS away ON away.team_id = g.away_team_id
+       WHERE g.status = 'Final'
+       ORDER BY g.scheduled_at DESC, g.game_id DESC`,
+    );
+
+    response.json(games);
+  } catch (error) {
+    console.error("Completed games query failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load completed game results." });
+  }
+});
+
+app.get("/api/reports/player-predictions", async (_request, response) => {
+  response.set("Cache-Control", "no-store");
+
+  try {
+    const [predictions] = await pool.execute(
+      `SELECT p.prediction_id,
+              u.display_name,
+              p.created_at,
+              g.game_id,
+              g.scheduled_at,
+              pl.name AS predicted_player,
+              p.expected_points,
+              CASE WHEN g.status = 'Final' THEN played.points END AS actual_points,
+              CASE
+                WHEN g.status <> 'Final' THEN 'Pending'
+                WHEN played.points IS NULL THEN 'No player stats recorded'
+                WHEN played.points = p.expected_points THEN 'Exact'
+                WHEN played.points > p.expected_points THEN 'Predicted too low'
+                ELSE 'Predicted too high'
+              END AS prediction_result,
+              p.reasoning
+       FROM prediction AS p
+       JOIN app_user AS u ON u.user_id = p.user_id
+       JOIN game AS g ON g.game_id = p.game_id
+       JOIN player AS pl ON pl.player_id = p.player_id
+       LEFT JOIN participation AS played
+         ON played.player_id = p.player_id
+        AND played.game_id = p.game_id
+       WHERE p.player_id IS NOT NULL
+       ORDER BY p.created_at DESC, p.prediction_id DESC`,
+    );
+
+    response.json(predictions);
+  } catch (error) {
+    console.error("Player prediction review failed", error.code || "UNKNOWN");
+    response.status(503).json({ error: "Could not load player prediction results." });
+  }
+});
+
 app.use(express.static(fileURLToPath(new URL("./public/", import.meta.url))));
 const port = Number(process.env.PORT || 3000);
 app.listen(port, "127.0.0.1", () => {

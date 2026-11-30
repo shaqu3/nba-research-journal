@@ -5,6 +5,10 @@ const TABS = [
   { id: "players", label: "Players & Search" },
   { id: "report", label: "Active Injuries Report" },
   { id: "prediction", label: "Add Prediction" },
+  { id: "positions", label: "Player Positions" },
+  { id: "game", label: "Game Details" },
+  { id: "results", label: "Completed Game Results" },
+  { id: "review", label: "Player Prediction Review" },
 ];
 
 function App() {
@@ -57,6 +61,18 @@ function App() {
       </div>
       <div role="tabpanel" aria-labelledby="tab-prediction" hidden={activeTab !== "prediction"}>
         <PredictionForm />
+      </div>
+      <div role="tabpanel" aria-labelledby="tab-positions" hidden={activeTab !== "positions"}>
+        <PlayerPositions />
+      </div>
+      <div role="tabpanel" aria-labelledby="tab-game" hidden={activeTab !== "game"}>
+        <GameDetails />
+      </div>
+      <div role="tabpanel" aria-labelledby="tab-results" hidden={activeTab !== "results"}>
+        <CompletedGameResults />
+      </div>
+      <div role="tabpanel" aria-labelledby="tab-review" hidden={activeTab !== "review"}>
+        <PlayerPredictionReview />
       </div>
     </main>
   );
@@ -322,6 +338,270 @@ function PredictionForm() {
                     <td>{row.user_name}</td>
                     <td>{row.game_id}</td>
                     <td>{row.picked_winner}</td>
+                    <td>{row.reasoning}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PlayerPositions() {
+  const [playerId, setPlayerId] = useState("11");
+  const [positions, setPositions] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function runQuery(event) {
+    event.preventDefault();
+    setLoading(true);
+    setPositions(null);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/players/${encodeURIComponent(playerId)}/positions`
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setPositions(data);
+    } catch (err) {
+      setError(err.message || "Could not load player positions.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Player Positions</h2>
+      <p className="hint">D4 Query Q15: Display the positions assigned to a selected player.</p>
+      <form onSubmit={runQuery}>
+        <label>
+          Player ID
+          <input
+            type="number"
+            min="1"
+            value={playerId}
+            onChange={(event) => setPlayerId(event.target.value)}
+            required
+          />
+        </label>
+        <button type="submit" disabled={loading}>
+          {loading ? "Running…" : "Show positions"}
+        </button>
+      </form>
+      {error && <p className="callout callout-err" role="alert">{error}</p>}
+      {positions && (
+        <>
+          {positions.length === 0 ? (
+            <p className="meta">No positions found for this player.</p>
+          ) : (
+            <>
+              <p className="meta">{positions[0].player} — Player ID {positions[0].player_id}</p>
+              <ul>
+                {positions.map((row) => <li key={row.position}>{row.position}</li>)}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function GameDetails() {
+  const [gameId, setGameId] = useState("21");
+  const [game, setGame] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function runQuery(event) {
+    event.preventDefault();
+    setLoading(true);
+    setGame(null);
+    setError("");
+
+    try {
+      const response = await fetch(`/api/games/${encodeURIComponent(gameId)}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setGame(data);
+    } catch (err) {
+      setError(err.message || "Could not load game details.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Game Details</h2>
+      <p className="hint">D4 Query Q16: Display the date, type, status, teams, season, and arena for a game.</p>
+      <form onSubmit={runQuery}>
+        <label>
+          Game ID
+          <input
+            type="number"
+            min="1"
+            value={gameId}
+            onChange={(event) => setGameId(event.target.value)}
+            required
+          />
+        </label>
+        <button type="submit" disabled={loading}>
+          {loading ? "Running…" : "Show game"}
+        </button>
+      </form>
+      {error && <p className="callout callout-err" role="alert">{error}</p>}
+      {game && (
+        <div className="table-wrapper">
+          <table>
+            <tbody>
+              <tr><th>Game ID</th><td>{game.game_id}</td></tr>
+              <tr><th>Date</th><td>{new Date(game.scheduled_at).toLocaleString()}</td></tr>
+              <tr><th>Game type</th><td>{game.game_type}</td></tr>
+              <tr><th>Status</th><td>{game.status}</td></tr>
+              <tr><th>Home team</th><td>{game.home_team}</td></tr>
+              <tr><th>Away team</th><td>{game.away_team}</td></tr>
+              <tr><th>Season</th><td>{game.season}</td></tr>
+              <tr><th>Arena</th><td>{game.arena}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CompletedGameResults() {
+  const [games, setGames] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function runQuery() {
+    setLoading(true);
+    setGames(null);
+    setError("");
+
+    try {
+      const response = await fetch("/api/reports/completed-games");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setGames(data);
+    } catch (err) {
+      setError(err.message || "Could not load completed games.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Completed Game Results</h2>
+      <p className="hint">D4 Query Q17: Show final scores and attendance for completed games.</p>
+      <button type="button" className="btn-primary" onClick={runQuery} disabled={loading}>
+        {loading ? "Running…" : "Load completed games"}
+      </button>
+      {error && <p className="callout callout-err" role="alert">{error}</p>}
+      {games && (
+        <>
+          <p className="meta">{games.length} completed games found.</p>
+          <div tabIndex={0} role="region" aria-label="Completed game results" className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Game ID</th>
+                  <th>Date</th>
+                  <th>Home</th>
+                  <th>Home score</th>
+                  <th>Away</th>
+                  <th>Away score</th>
+                  <th>Attendance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {games.map((game) => (
+                  <tr key={game.game_id}>
+                    <td>{game.game_id}</td>
+                    <td>{new Date(game.scheduled_at).toLocaleDateString()}</td>
+                    <td>{game.home_team}</td>
+                    <td>{game.home_points}</td>
+                    <td>{game.away_team}</td>
+                    <td>{game.away_points}</td>
+                    <td>{game.attendance ?? "Not recorded"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PlayerPredictionReview() {
+  const [predictions, setPredictions] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function runQuery() {
+    setLoading(true);
+    setPredictions(null);
+    setError("");
+
+    try {
+      const response = await fetch("/api/reports/player-predictions");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setPredictions(data);
+    } catch (err) {
+      setError(err.message || "Could not load player prediction reviews.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="card">
+      <h2>Player Prediction Review</h2>
+      <p className="hint">D4 Query Q18: Compare predicted player points with actual points when available.</p>
+      <button type="button" className="btn-primary" onClick={runQuery} disabled={loading}>
+        {loading ? "Running…" : "Review predictions"}
+      </button>
+      {error && <p className="callout callout-err" role="alert">{error}</p>}
+      {predictions && (
+        <>
+          <p className="meta">{predictions.length} player predictions found.</p>
+          <div tabIndex={0} role="region" aria-label="Player prediction review" className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Prediction ID</th>
+                  <th>User</th>
+                  <th>Game</th>
+                  <th>Player</th>
+                  <th>Predicted points</th>
+                  <th>Actual points</th>
+                  <th>Result</th>
+                  <th>Reasoning</th>
+                </tr>
+              </thead>
+              <tbody>
+                {predictions.map((row) => (
+                  <tr key={row.prediction_id}>
+                    <td>{row.prediction_id}</td>
+                    <td>{row.display_name}</td>
+                    <td>{row.game_id}</td>
+                    <td>{row.predicted_player}</td>
+                    <td>{row.expected_points ?? "—"}</td>
+                    <td>{row.actual_points ?? "—"}</td>
+                    <td>{row.prediction_result}</td>
                     <td>{row.reasoning}</td>
                   </tr>
                 ))}
