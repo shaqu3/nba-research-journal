@@ -238,3 +238,68 @@ FROM team_membership AS m
 JOIN player AS p ON p.player_id = m.player_id
 JOIN team AS t ON t.team_id = m.team_id
 ORDER BY p.name, p.player_id, m.start_date;
+
+-- Q15 (R1): Show the positions assigned to a selected player.
+SELECT p.player_id,
+       p.name AS player,
+       pp.position
+FROM player AS p
+JOIN player_position AS pp ON pp.player_id = p.player_id
+WHERE p.player_id = 11
+ORDER BY pp.position;
+
+-- Q16 (R5, R7, R8, R9): Show a game's date, type, status, teams, season, and arena.
+SELECT g.game_id,
+       g.scheduled_at,
+       g.game_type,
+       g.status,
+       home.abbreviation AS home_team,
+       away.abbreviation AS away_team,
+       s.label AS season,
+       a.name AS arena
+FROM game AS g
+JOIN team AS home ON home.team_id = g.home_team_id
+JOIN team AS away ON away.team_id = g.away_team_id
+JOIN season AS s ON s.season_id = g.season_id
+JOIN arena AS a ON a.arena_id = g.arena_id
+WHERE g.game_id = 21;
+
+-- Q17 (R6): Show scores and attendance for completed games.
+SELECT g.game_id,
+       g.scheduled_at,
+       home.abbreviation AS home_team,
+       g.home_points,
+       away.abbreviation AS away_team,
+       g.away_points,
+       g.attendance
+FROM game AS g
+JOIN team AS home ON home.team_id = g.home_team_id
+JOIN team AS away ON away.team_id = g.away_team_id
+WHERE g.status = 'Final'
+ORDER BY g.scheduled_at DESC, g.game_id DESC;
+
+-- Q18 (R19, R20): Review existing player-points predictions and compare them with actual points when available.
+SELECT p.prediction_id,
+       u.display_name,
+       p.created_at,
+       g.game_id,
+       g.scheduled_at,
+       pl.name AS predicted_player,
+       p.expected_points,
+       CASE WHEN g.status = 'Final' THEN played.points END AS actual_points,
+       CASE
+           WHEN g.status <> 'Final' THEN 'Pending'
+           WHEN played.points = p.expected_points THEN 'Exact'
+           WHEN played.points > p.expected_points THEN 'Predicted too low'
+           ELSE 'Predicted too high'
+       END AS prediction_result,
+       p.reasoning
+FROM prediction AS p
+JOIN app_user AS u ON u.user_id = p.user_id
+JOIN game AS g ON g.game_id = p.game_id
+JOIN player AS pl ON pl.player_id = p.player_id
+LEFT JOIN participation AS played
+  ON played.player_id = p.player_id
+ AND played.game_id = p.game_id
+WHERE p.player_id IS NOT NULL
+ORDER BY p.created_at DESC, p.prediction_id DESC;
