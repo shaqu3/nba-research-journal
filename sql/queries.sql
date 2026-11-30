@@ -226,3 +226,15 @@ SELECT COUNT(*) AS predictions_after_delete
 FROM prediction WHERE prediction_id = @first_prediction;
 DELETE FROM prediction WHERE prediction_id = @demo_prediction;
 COMMIT;
+
+
+-- Q14 (R10): Show each player's team membership history.
+SELECT p.player_id,
+       p.name AS player,
+       t.abbreviation AS team,
+       m.start_date,
+       m.end_date
+FROM team_membership AS m
+JOIN player AS p ON p.player_id = m.player_id
+JOIN team AS t ON t.team_id = m.team_id
+ORDER BY p.name, p.player_id, m.start_date;
